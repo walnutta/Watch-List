@@ -1,0 +1,10 @@
+.git
+.bundle
+log
+tmp
+storage
+vendor
+_site
+.env*
+config/master.key
+*.sqlite3

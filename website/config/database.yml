@@ -11,4 +11,11 @@ test:
   timeout: 5000
 
 production:
+<% if ENV["DATABASE_URL"].present? %>
   url: <%= ENV["DATABASE_URL"] %>
+<% else %>
+  adapter: sqlite3
+  database: <%= ENV.fetch("SQLITE_DATABASE_PATH", "storage/production.sqlite3") %>
+  pool: 5
+  timeout: 5000
+<% end %>

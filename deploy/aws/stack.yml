@@ -1,0 +1,173 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Afterframe Rails on one EC2 instance with Caddy and SQLite.
+
+Parameters:
+  AppHost:
+    Type: String
+    Description: Public hostname you control, without https:// or a path.
+    AllowedPattern: '[a-z0-9][a-z0-9.-]*\.[a-z]{2,}'
+  ParameterPrefix:
+    Type: String
+    Default: /afterframe
+    AllowedPattern: '/[A-Za-z0-9_/-]+[A-Za-z0-9_-]'
+  CatalogBucket:
+    Type: String
+    Default: ''
+    AllowedPattern: '[a-z0-9.-]*'
+  CatalogKey:
+    Type: String
+    Default: catalog.json
+    AllowedPattern: '[a-zA-Z0-9_./-]+'
+  Ami:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Conditions:
+  HasCatalog: !Not [!Equals [!Ref CatalogBucket, '']]
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+  Subnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      CidrBlock: 10.42.1.0/24
+      VpcId: !Ref Vpc
+      MapPublicIpOnLaunch: true
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+  InternetRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref Routes
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+  RouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref Subnet
+      RouteTableId: !Ref Routes
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Public HTTP and HTTPS for Afterframe
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: AfterframeInputs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssm:UpdateInstanceInformation
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: '*'
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ParameterPrefix}/google-client-id
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ParameterPrefix}/google-client-secret
+              - !If
+                - HasCatalog
+                - Effect: Allow
+                  Action: s3:GetObject
+                  Resource: !Sub arn:${AWS::Partition}:s3:::${CatalogBucket}/${CatalogKey}
+                - !Ref AWS::NoValue
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+  Instance:
+    Type: AWS::EC2::Instance
+    DependsOn: [InternetRoute, RouteAssociation]
+    Properties:
+      ImageId: !Ref Ami
+      InstanceType: t3.micro
+      CreditSpecification: { CPUCredits: standard }
+      IamInstanceProfile: !Ref InstanceProfile
+      SubnetId: !Ref Subnet
+      SecurityGroupIds: [!Ref SecurityGroup]
+      MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 1 }
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeType: gp3
+            VolumeSize: 15
+            Encrypted: true
+            DeleteOnTermination: true
+      Tags:
+        - { Key: Name, Value: Afterframe }
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          umask 077
+          dnf install -y docker git
+          systemctl enable --now docker
+          install -d /opt/afterframe
+          if [ ! -e /opt/afterframe/swap ]; then
+            fallocate -l 2G /opt/afterframe/swap
+            chmod 600 /opt/afterframe/swap
+            mkswap /opt/afterframe/swap
+            swapon /opt/afterframe/swap
+            echo '/opt/afterframe/swap none swap sw 0 0' >> /etc/fstab
+          fi
+          git clone --depth 1 --branch main https://github.com/walnutta/Watch-List.git /opt/afterframe/source
+          cat > /opt/afterframe/config.env <<'CONFIG'
+          APP_HOST=${AppHost}
+          PARAMETER_PREFIX=${ParameterPrefix}
+          AWS_DEFAULT_REGION=${AWS::Region}
+          CATALOG_BUCKET=${CatalogBucket}
+          CATALOG_KEY=${CatalogKey}
+          CONFIG
+          bash /opt/afterframe/source/deploy/aws/run.sh
+  Address:
+    Type: AWS::EC2::EIP
+    DependsOn: GatewayAttachment
+    Properties:
+      Domain: vpc
+  AddressAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt Address.AllocationId
+      InstanceId: !Ref Instance
+
+Outputs:
+  PublicIp:
+    Description: IPv4 address for the AppHost DNS A record.
+    Value: !Ref Address
+  InstanceId:
+    Value: !Ref Instance
+  ApplicationUrl:
+    Value: !Sub https://${AppHost}
+  GoogleRedirectUri:
+    Value: !Sub https://${AppHost}/auth/google_oauth2/callback
