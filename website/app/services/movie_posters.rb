@@ -30,7 +30,7 @@ class MoviePosters
     return pinned if pinned
     return unless lookup_enabled? && movie.year.present?
 
-    path = Rails.cache.fetch(["tmdb-poster", movie.id, movie.title, movie.year], expires_in: 3.days) do
+    path = Rails.cache.fetch(["tmdb-poster-v2", movie.id, movie.title, movie.year], expires_in: 3.days) do
       lookup(movie)
     end
     image_url(path, "w342") if path
@@ -39,9 +39,47 @@ class MoviePosters
   end
 
   def self.lookup(movie)
-    title = movie.title.sub(/\s*\(a\.k\.a\..*\)\z/i, "")
+    titles = search_titles(movie.title)
+    normalized_titles = titles.map { |title| normalized_title(title) }
+    nearby = {}
+    year = movie.year.to_i
+
+    titles.each do |title|
+      search(title).each do |result|
+        names = result.values_at("title", "original_title").map { |name| normalized_title(name) }
+        next if (names & normalized_titles).empty?
+
+        date = result["release_date"].to_s
+        next unless date.match?(/\A\d{4}-/)
+
+        release_year = date[0, 4].to_i
+        path = result["poster_path"]
+        path = nil unless path.to_s.match?(/\A\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png)\z/)
+        return path if release_year == year && path
+        nearby[result.fetch("id")] = [release_year, path] if (release_year - year).abs <= 1
+      end
+    end
+
+    return unless nearby.one?
+
+    release_year, path = nearby.values.first
+    path if release_year != year
+  end
+
+  def self.search_titles(title)
+    match = title.match(/\A(.+?)\s+\(([^()]+)\)\z/)
+    return [title] unless match
+
+    main, alternate = match.captures
+    matched_alias = alternate.sub!(/\Aa\.k\.a\.\s*/i, "")
+    titles = [main, alternate]
+    titles.unshift(title) unless matched_alias
+    titles.map { |name| name.sub(/\A(.+), (The|A|An)\z/i, '\2 \1') }.uniq
+  end
+
+  def self.search(title)
     uri = URI("https://api.themoviedb.org/3/search/movie")
-    uri.query = URI.encode_www_form(query: title, primary_release_year: movie.year, include_adult: false)
+    uri.query = URI.encode_www_form(query: title, include_adult: false)
     request = Net::HTTP::Get.new(uri)
     request["Authorization"] = "Bearer #{ENV.fetch('TMDB_READ_TOKEN')}"
     request["Accept"] = "application/json"
@@ -50,21 +88,16 @@ class MoviePosters
     end
     raise LookupError unless response.is_a?(Net::HTTPSuccess)
 
-    wanted = normalized_title(title)
-    JSON.parse(response.body).fetch("results").find do |result|
-      result["release_date"].to_s.start_with?("#{movie.year}-") &&
-        [result["title"], result["original_title"]].any? { |name| normalized_title(name) == wanted } &&
-        result["poster_path"].to_s.match?(/\A\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png)\z/)
-    end&.fetch("poster_path")
+    JSON.parse(response.body).fetch("results")
   end
 
   def self.normalized_title(title)
-    title.to_s.unicode_normalize(:nfkc).downcase.gsub(/[^\p{Alnum}]+/, " ").strip
+    title.to_s.unicode_normalize(:nfkd).downcase.gsub(/[\p{Mn}'’]/, "").gsub(/[^\p{Alnum}]+/, " ").strip
   end
 
   def self.image_url(path, size)
     "https://image.tmdb.org/t/p/#{size}#{path}"
   end
 
-  private_class_method :lookup, :normalized_title, :image_url
+  private_class_method :lookup, :search_titles, :search, :normalized_title, :image_url
 end
