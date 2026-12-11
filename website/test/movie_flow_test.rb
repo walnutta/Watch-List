@@ -20,6 +20,25 @@ class MovieFlowTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "dashboard preferences list the highest and lowest ratings in order" do
+    sign_in("preferences-account")
+    movies = MovieCatalog.current.movies.first(5)
+    movies.zip([8, 10, 6, 5, 2]).each do |movie, half_stars|
+      put rating_path(movie.id), params: { half_stars: }
+    end
+
+    get root_path
+    assert_select ".preference-list" do
+      assert_select "h3", count: 2
+      assert_select "li" do |items|
+        assert_equal [movies[1], movies[0], movies[4], movies[3]].map(&:title),
+          items.map { |item| item.at_css("span").text }
+        assert_equal ["5.0/5", "4.0/5", "1.0/5", "2.5/5"],
+          items.map { |item| item.at_css(".preference-score").text }
+      end
+    end
+  end
+
   test "the catalog can show and rate movies beyond the first page" do
     entries = (1..65).map { |id| { "id" => id, "title" => "Film #{id} (2000)", "genres" => ["Drama"] } }
     catalog = MovieCatalog.new({ "movies" => entries })

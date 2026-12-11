@@ -9,6 +9,8 @@ class MoviesController < ApplicationController
     return unless current_user
 
     @ratings = current_user.ratings.order(updated_at: :desc, id: :desc)
+    @highest_rated = @ratings.select { |rating| rating.half_stars >= 8 }.max_by(3, &:half_stars)
+    @lowest_rated = @ratings.select { |rating| rating.half_stars <= 5 }.min_by(3, &:half_stars)
     @recommendations = Recommendations.new(@catalog, @ratings)
   end
 

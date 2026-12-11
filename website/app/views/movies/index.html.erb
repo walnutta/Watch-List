@@ -1,12 +1,35 @@
 <% if current_user %>
   <div class="dashboard-top">
-    <section aria-labelledby="pick-heading">
-      <h2 id="pick-heading">Pick new movies</h2>
-      <%= link_to catalog_path, class: "pick-card" do %>
-        <span class="pick-icon" aria-hidden="true">+</span>
-        <strong>Browse and rate</strong>
+    <div class="dashboard-sidebar">
+      <% if @highest_rated.any? || @lowest_rated.any? %>
+        <section aria-labelledby="preference-heading">
+          <h2 id="preference-heading">Your preferences</h2>
+          <div class="preference-list">
+            <% [["Highest rated", @highest_rated], ["Lowest rated", @lowest_rated]].each do |heading, ratings| %>
+              <% next if ratings.empty? %>
+              <div>
+                <h3><%= heading %></h3>
+                <ul>
+                  <% ratings.each do |rating| %>
+                    <li>
+                      <span><%= @catalog.by_id[rating.movie_id]&.title || rating.movie_title %></span>
+                      <span class="preference-score"><%= number_with_precision(rating.half_stars / 2.0, precision: 1) %>/5</span>
+                    </li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+          </div>
+        </section>
       <% end %>
-    </section>
+      <section aria-labelledby="pick-heading">
+        <h2 id="pick-heading">Pick new movies</h2>
+        <%= link_to catalog_path, class: "pick-card" do %>
+          <span class="pick-icon" aria-hidden="true">+</span>
+          <strong>Browse and rate</strong>
+        <% end %>
+      </section>
+    </div>
     <section aria-labelledby="recommend-heading">
       <h2 id="recommend-heading">Our recommendations</h2>
       <% picks = @recommendations.item_picks %>
