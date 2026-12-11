@@ -4,15 +4,37 @@ Afterframe is the Rails interface for the CSE 482 MovieLens project. Its signed-
 
 ## Run locally
 
-Use Ruby 3.4 and Bundler. The app uses SQLite locally and PostgreSQL on Render.
+Install Git, Ruby 3.4, and Bundler. On Windows, you can use RubyInstaller with DevKit and PowerShell, or use Ruby in WSL. The local app uses SQLite and needs no hosting account.
 
 ```bash
+git clone https://github.com/walnutta/Watch-List.git
+cd Watch-List/website
 bundle install
 bundle exec ruby bin/rails db:prepare
-bundle exec ruby bin/rails server
+bundle exec ruby bin/rails server -b 127.0.0.1
 ```
 
-Open `http://localhost:3000`. The signed-out page works before you configure Google. Create a Google OAuth **Web application** client and register `http://localhost:3000/auth/google_oauth2/callback` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the server environment. Restart Rails and use the same hostname as the redirect URI.
+Open `http://localhost:3000` to preview the signed-out page. To enable sign-in, create a Google OAuth **Web application** client and register `http://localhost:3000/auth/google_oauth2/callback` under **Authorized redirect URIs**. Leave **Authorized JavaScript origins** blank. Use credentials from a Google OAuth client you control.
+
+Stop Rails with **Ctrl+C**, then set the credentials in the terminal you use to start Rails.
+
+PowerShell:
+
+```powershell
+$env:GOOGLE_CLIENT_ID = 'your-client-id'
+$env:GOOGLE_CLIENT_SECRET = 'your-client-secret'
+bundle exec ruby bin/rails server -b 127.0.0.1
+```
+
+Bash or Zsh:
+
+```bash
+export GOOGLE_CLIENT_ID='your-client-id'
+export GOOGLE_CLIENT_SECRET='your-client-secret'
+bundle exec ruby bin/rails server -b 127.0.0.1
+```
+
+Visit `http://localhost:3000` again and click **Sign in with Google**. Enter the credentials only in your local environment. If you use the same OAuth client for Render, register both callback URLs on that client.
 
 ## Load the MovieLens catalog
 

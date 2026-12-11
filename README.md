@@ -2,7 +2,7 @@
 
 Run `eda.ipynb` on the Colab kernel through **Compare prediction accuracy**. The notebook fits both models using the same 80/20 split and writes MAE and RMSE to `results/accuracy.csv`. The saved CSV records the 2,000-rating evaluation with up to 30 neighbors per model.
 
-The [Afterframe Rails website](website/README.md) includes Google sign-in, rated movies, and item- and user-based recommendations. Its guide covers local setup, the MovieLens catalog export, and deploying from GitHub to Render.
+The Afterframe Rails website includes Google sign-in, rated movies, and item- and user-based recommendations. Choose [localhost with SQLite](website/README.md#run-locally) or [Render Free with PostgreSQL](website/README.md#deploy-on-render). The [website guide](website/README.md) also explains how to load the trained MovieLens catalog.
 
 ## Hadoop Streaming
 
