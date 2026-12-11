@@ -1,6 +1,8 @@
 """Export the Rails catalog from the notebook's training split and MovieLens 10M."""
 
 import argparse
+import base64
+import gzip
 import io
 import json
 from pathlib import Path
@@ -96,10 +98,17 @@ if __name__ == "__main__":
     arguments.add_argument("training", type=Path)
     arguments.add_argument("movies", type=Path)
     arguments.add_argument("output", type=Path)
+    arguments.add_argument("--render-secret", type=Path, help="Also write a compressed plaintext Render Secret File.")
     options = arguments.parse_args()
     catalog = export(options.training, options.movies)
+    payload = json.dumps(catalog, separators=(",", ":")).encode("utf-8")
     options.output.parent.mkdir(parents=True, exist_ok=True)
     partial = options.output.with_suffix(".json.part")
-    partial.write_text(json.dumps(catalog, separators=(",", ":")), encoding="utf-8")
+    partial.write_bytes(payload)
     partial.replace(options.output)
+    if options.render_secret:
+        encoded = base64.b64encode(gzip.compress(payload, mtime=0))
+        options.render_secret.parent.mkdir(parents=True, exist_ok=True)
+        options.render_secret.write_bytes(encoded)
+        print(f"Wrote Render Secret File ({len(encoded):,} bytes) to {options.render_secret}.")
     print(f"Wrote {len(catalog['movies'])} movies and {len(catalog['profiles'])} reference viewers.")

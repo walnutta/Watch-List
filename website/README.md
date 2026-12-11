@@ -56,6 +56,14 @@ Restart Rails after generating the catalog. Local runs without the generated fil
 4. On the Render web service, open **Environment**. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from that Google client, then save and redeploy. The app uses Render's generated URL automatically. Set `APP_ORIGIN` only if you are switching to a custom HTTPS origin.
 5. Open the app, click **Sign in with Google**, pick an account, and check that you land back on watchList. **Sign out** ends your watchList session. Your browser stays signed in to Google.
 
-The Render build downloads MovieLens 10M from GroupLens and generates the full catalog before starting Rails. With manual service settings, use `bundle install && bash bin/prepare-catalog.sh` as the **Build Command**. The existing `db:prepare` start command also generates the file if the build skipped it. Python libraries install in a temporary virtual environment during generation. Keep Google credentials out of Git.
+For the full catalog on Render, generate the compressed Secret File locally:
+
+```bash
+python script/export_catalog.py /path/to/ml-10m.zip /path/to/ml-10m.zip storage/catalog.json --render-secret storage/catalog.json.gz.b64
+```
+
+In the Render web service, go to **Environment → Secret Files → Add Secret File**, name it `catalog.json.gz.b64`, and paste the contents of the generated file. Save and redeploy. Rails finds the file under `/etc/secrets` automatically. Keep the catalog and Google credentials out of Git.
+
+For manual service settings, use **Build Command** `bundle install` and **Start Command** `bundle exec ruby bin/rails db:prepare && bundle exec puma -b "tcp://0.0.0.0:$PORT"`. Rails starts with the eight sample titles until the full catalog file is present. Python runs only when you generate the file locally.
 
 The Free web service can idle between visits, and the Free PostgreSQL database expires after 30 days. [Render free tiers](https://render.com/docs/free) · [Google OAuth clients](https://developers.google.com/identity/protocols/oauth2/web-server)

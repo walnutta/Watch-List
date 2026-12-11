@@ -1,4 +1,6 @@
+require "base64"
 require "json"
+require "zlib"
 
 class MovieCatalog
   Movie = Data.define(:id, :title, :genres, :year)
@@ -8,13 +10,34 @@ class MovieCatalog
 
   def self.current
     @catalog ||= begin
-      paths = [ENV["MOVIELENS_CATALOG_PATH"].presence, Rails.root.join("storage/catalog.json")].compact.uniq
-      candidates = paths.select { |path| File.file?(path) }.map { |path| JSON.parse(File.read(path)) }
+      paths = [
+        ENV["MOVIELENS_CATALOG_PATH"].presence,
+        "/etc/secrets/catalog.json.gz.b64",
+        "/etc/secrets/catalog.json",
+        Rails.root.join("storage/catalog.json").to_s
+      ].compact.uniq
+      candidates = paths.filter_map { |path| read_catalog(path) if File.file?(path) }
       data = candidates.max_by { |catalog| catalog.fetch("movies").length }
       data ||= JSON.parse(Rails.root.join("db/starter_catalog.json").read)
       new(data)
     end
   end
+
+  def self.read_catalog(path)
+    contents = File.binread(path)
+    if path.end_with?(".json.gz.b64")
+      contents = Zlib.gunzip(Base64.strict_decode64(contents.delete(" \t\r\n")))
+    end
+    data = JSON.parse(contents)
+    return data if data.is_a?(Hash) && data["movies"].is_a?(Array) && data["movies"].any?
+
+    Rails.logger.warn("Ignoring MovieLens catalog #{File.basename(path)} with no movies")
+    nil
+  rescue JSON::ParserError, Zlib::Error, ArgumentError => error
+    Rails.logger.warn("Ignoring unreadable MovieLens catalog #{File.basename(path)} (#{error.class})")
+    nil
+  end
+  private_class_method :read_catalog
 
   def initialize(data)
     @movies = data.fetch("movies").map do |entry|
