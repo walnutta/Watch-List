@@ -20,21 +20,29 @@ class MovieFlowTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "dashboard preferences list the highest and lowest ratings in order" do
-    sign_in("preferences-account")
-    movies = MovieCatalog.current.movies.first(5)
-    movies.zip([8, 10, 6, 5, 2]).each do |movie, half_stars|
-      put rating_path(movie.id), params: { half_stars: }
+  test "dashboard preferences show the three most common genres from highly rated movies" do
+    genres = [
+      ["Drama", "Comedy", "(no genres listed)"],
+      ["Drama", "Action", "Thriller"],
+      ["Horror", "Romance"],
+      ["Documentary"]
+    ]
+    entries = genres.each_with_index.map do |labels, index|
+      { "id" => index + 1, "title" => "Film #{index + 1} (2000)", "genres" => labels }
     end
 
-    get root_path
-    assert_select ".preference-list" do
-      assert_select "h3", count: 2
-      assert_select "li" do |items|
-        assert_equal [movies[1], movies[0], movies[4], movies[3]].map(&:title),
-          items.map { |item| item.at_css("span").text }
-        assert_equal ["5.0/5", "4.0/5", "1.0/5", "2.5/5"],
-          items.map { |item| item.at_css(".preference-score").text }
+    MovieCatalog.stub(:current, MovieCatalog.new({ "movies" => entries })) do
+      sign_in("preferences-account")
+      get root_path
+      assert_select ".preference-list p", "Rate a movie 4 stars or higher to see your favorite genres."
+
+      [8, 10, 7, 2].each_with_index do |half_stars, index|
+        put rating_path(index + 1), params: { half_stars: }
+      end
+
+      get root_path
+      assert_select ".preference-list li", count: 3 do |items|
+        assert_equal ["Drama", "Action", "Comedy"], items.map(&:text)
       end
     end
   end

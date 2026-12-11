@@ -33,11 +33,9 @@ section, article { min-width: 0; }
 .dashboard-top { grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.6fr); gap: 1.4rem; align-items: start; }
 .dashboard-sidebar { display: flex; flex-direction: column; align-self: stretch; gap: 1rem; min-width: 0; }
 .dashboard-sidebar > section:last-child { margin-top: auto; }
-.preference-list { display: grid; gap: .65rem; padding: .85rem; border: 1px solid var(--line); border-radius: .55rem; }
-.preference-list h3 { margin: 0 0 .35rem; font-size: .9rem; }
-.preference-list ul { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
-.preference-list li { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; font-size: .9rem; overflow-wrap: anywhere; }
-.preference-score { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.preference-list { block-size: 7.5rem; padding: .85rem; border: 1px solid var(--line); border-radius: .55rem; overflow: auto; overflow-wrap: anywhere; font-size: .9rem; }
+.preference-list ul { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.preference-list p { margin: 0; color: var(--muted); }
 .cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); }
 .featured-section { max-width: 60rem; margin: clamp(1.5rem, 7vw, 5rem) auto 1rem; }
 .featured-section h2 { margin-bottom: 1.15rem; }
