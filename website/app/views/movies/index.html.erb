@@ -1,12 +1,8 @@
 <% if current_user %>
-  <div class="headline dashboard-heading">
-    <h1>Your screening room<span>.</span></h1>
-    <p>Rate what you’ve seen and find what to watch next.</p>
-  </div>
   <div class="dashboard-top">
-    <section class="discover" aria-labelledby="pick-heading">
+    <section aria-labelledby="pick-heading">
       <h2 id="pick-heading">Pick new movies</h2>
-      <%= link_to catalog_path, class: "pick-card" do %><span class="plus" aria-hidden="true">+</span><strong>Browse and rate</strong><% end %>
+      <%= link_to "Browse and rate", catalog_path, class: "button primary" %>
     </section>
     <section aria-labelledby="recommend-heading">
       <h2 id="recommend-heading">Our recommendations</h2>
@@ -28,7 +24,6 @@
         <% @ratings.each do |rating| %>
           <% movie = @catalog.by_id[rating.movie_id] %>
           <article class="mini">
-            <div class="mini-art art art-<%= rating.movie_id % 3 %>"></div>
             <strong><%= movie&.title || rating.movie_title %></strong>
             <div class="mini-meta">
               <span><%= number_with_precision(rating.half_stars / 2.0, precision: 1) %>/5</span>
@@ -54,23 +49,17 @@
         <% end %>
       </ul>
     <% else %>
-      <p class="empty"><%= @catalog.profiles.empty? ? "Load the trained MovieLens catalog on the server to find similar viewers." : "Rate more movies. A viewer match needs at least three titles in common." %></p>
+      <p class="empty"><%= @catalog.profiles.empty? ? "Similar viewers are unavailable until the MovieLens model is loaded." : "Rate more movies. A viewer match needs at least three titles in common." %></p>
     <% end %>
   </section>
 <% else %>
-  <div class="headline">
-    <h1>Find your next<br>favorite film<span>.</span></h1>
-    <p>Rate what you’ve seen and discover movies that match your taste.</p>
-  </div>
   <section aria-labelledby="featured-heading">
-    <div class="section-heading"><h2 id="featured-heading">Featured movies</h2><span>Popular on MovieLens</span></div>
-    <div class="featured">
-      <% @featured.each_with_index do |movie, i| %>
-        <article class="feature art art-<%= i %>">
-          <div class="feature-caption">
-            <p><%= [movie.year, movie.genres.first].compact.join(" · ") %></p>
-            <h3><%= movie.title %></h3>
-          </div>
+    <h2 id="featured-heading">Popular movies</h2>
+    <div class="cards featured">
+      <% @featured.each do |movie| %>
+        <article class="feature mini">
+          <strong><%= movie.title %></strong>
+          <span class="mini-caption"><%= [movie.year, movie.genres.first].compact.join(" · ") %></span>
         </article>
       <% end %>
     </div>

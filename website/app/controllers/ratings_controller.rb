@@ -6,7 +6,7 @@ class RatingsController < ApplicationController
     movie = MovieCatalog.current.by_id[movie_id]
     stars = parse_integer(params[:half_stars])
     if movie.blank? || stars.blank? || !(1..10).cover?(stars)
-      return redirect_to catalog_path(q: query), alert: "Choose a movie and a valid rating.", status: :see_other
+      return redirect_to catalog_return_path, alert: "Choose a movie and a valid rating.", status: :see_other
     end
 
     rating = current_user.ratings.create_or_find_by!(movie_id: movie.id) do |record|
@@ -14,7 +14,7 @@ class RatingsController < ApplicationController
       record.half_stars = stars
     end
     rating.update!(movie_title: movie.title, half_stars: stars)
-    redirect_to catalog_path(q: query), notice: "Rating saved.", status: :see_other
+    redirect_to catalog_return_path, notice: "Rating saved.", status: :see_other
   end
 
   def destroy
@@ -29,7 +29,7 @@ class RatingsController < ApplicationController
     Integer(value.to_s, 10, exception: false)
   end
 
-  def query
-    params[:q].to_s.first(80)
+  def catalog_return_path
+    catalog_path(q: params[:q].to_s.first(80), page: params[:page].presence)
   end
 end

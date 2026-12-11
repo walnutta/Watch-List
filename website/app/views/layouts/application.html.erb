@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Afterframe · Movie recommendations</title>
+    <title>watchList</title>
     <%= csrf_meta_tags %>
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
     <header class="masthead">
       <div class="wrap masthead-inner">
-        <%= link_to root_path, class: "wordmark" do %><span class="brand-mark" aria-hidden="true"></span>afterframe<% end %>
+        <%= link_to "watchList", root_path, class: "wordmark" %>
         <nav aria-label="Account">
           <% if current_user %>
             <span class="name"><%= current_user.name.presence || "Film fan" %></span>
@@ -29,6 +29,6 @@
       <% end %>
       <%= yield %>
     </main>
-    <footer class="wrap footer"><span>Afterframe</span><a href="https://grouplens.org/datasets/movielens/10m/">MovieLens 10M by GroupLens</a></footer>
+    <footer class="wrap footer"><a href="https://grouplens.org/datasets/movielens/10m/">MovieLens 10M by GroupLens</a></footer>
   </body>
 </html>

@@ -1,13 +1,29 @@
 require "test_helper"
+require "minitest/mock"
 
 class MovieFlowTest < ActionDispatch::IntegrationTest
   test "public home shows three films and restricts the rating catalog" do
     get root_path
     assert_response :success
+    assert_select "title", "watchList"
     assert_select ".feature", 3
     assert_select "button", "Sign in with Google"
     get catalog_path
     assert_redirected_to root_path
+  end
+
+  test "the catalog can show and rate movies beyond the first page" do
+    entries = (1..65).map { |id| { "id" => id, "title" => "Film #{id} (2000)", "genres" => ["Drama"] } }
+    catalog = MovieCatalog.new("movies" => entries)
+    MovieCatalog.stub(:current, catalog) do
+      sign_in("pagination-account")
+      get catalog_path(page: 3)
+      assert_select ".catalog-item", 5
+      assert_select ".catalog-item h2", "Film 65"
+      put rating_path(65), params: { half_stars: 8, page: 3 }
+      assert_redirected_to catalog_path(q: "", page: "3")
+      assert_equal "Film 65", Rating.find_by!(movie_id: 65).movie_title
+    end
   end
 
   test "Google callback creates a session and ratings are scoped to the signed-in user" do

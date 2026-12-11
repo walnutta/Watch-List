@@ -7,10 +7,13 @@ class MovieCatalog
   attr_reader :movies, :by_id, :profiles
 
   def self.current
-    path = ENV["MOVIELENS_CATALOG_PATH"].presence || Rails.root.join("storage/catalog.json")
-    path = Rails.root.join("db/starter_catalog.json") unless File.file?(path)
-    @catalog ||= {}
-    @catalog[path.to_s] ||= new(JSON.parse(File.read(path)))
+    @catalog ||= begin
+      paths = [ENV["MOVIELENS_CATALOG_PATH"].presence, Rails.root.join("storage/catalog.json")].compact.uniq
+      candidates = paths.select { |path| File.file?(path) }.map { |path| JSON.parse(File.read(path)) }
+      data = candidates.max_by { |catalog| catalog.fetch("movies").length }
+      data ||= JSON.parse(Rails.root.join("db/starter_catalog.json").read)
+      new(data)
+    end
   end
 
   def initialize(data)

@@ -1,4 +1,6 @@
 class MoviesController < ApplicationController
+  PAGE_SIZE = 30
+
   before_action :require_user, only: :catalog
 
   def index
@@ -12,7 +14,12 @@ class MoviesController < ApplicationController
 
   def catalog
     @query = params[:q].to_s.strip.first(80)
-    @movies = MovieCatalog.current.movies.filter { |movie| movie.title.downcase.include?(@query.downcase) }
-    @ratings = current_user.ratings.index_by(&:movie_id)
+    term = @query.downcase
+    matches = MovieCatalog.current.movies.select { |movie| movie.title.downcase.include?(term) }
+    @movie_count = matches.length
+    @pages = [(@movie_count + PAGE_SIZE - 1) / PAGE_SIZE, 1].max
+    @page = (Integer(params[:page].to_s, 10, exception: false) || 1).clamp(1, @pages)
+    @movies = matches.slice((@page - 1) * PAGE_SIZE, PAGE_SIZE)
+    @ratings = current_user.ratings.where(movie_id: @movies.map(&:id)).index_by(&:movie_id)
   end
 end

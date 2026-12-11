@@ -11,7 +11,7 @@ services:
     rootDir: website
     region: oregon
     plan: free
-    buildCommand: bundle install
+    buildCommand: bundle install && bash bin/prepare-catalog.sh
     startCommand: bundle exec ruby bin/rails db:prepare && bundle exec puma -b "tcp://0.0.0.0:$PORT"
     healthCheckPath: /up
     envVars:

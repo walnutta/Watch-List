@@ -27,16 +27,29 @@ def parse_movies(lines):
     return movies
 
 
+def read_training(path):
+    types = {"user": "int32", "movie": "int32", "rating": "float32"}
+    if path.suffix != ".zip":
+        return pd.read_csv(path, sep="\t", names=list(types), dtype=types)
+
+    # Match the notebook's rating-level 80/20 split without writing a training TSV.
+    names = ["user", "separator1", "movie", "separator2", "rating", "separator3", "timestamp"]
+    with ZipFile(path) as archive, archive.open("ml-10M100K/ratings.dat") as source:
+        ratings = pd.read_csv(source, sep=":", names=names, usecols=list(types), dtype=types)
+    order = np.random.RandomState(42).permutation(len(ratings))
+    test_count = (len(ratings) + 4) // 5
+    return ratings.iloc[order[test_count:]]
+
+
 def export(training_path, movies_path):
     metadata = read_movies(movies_path)
-    training = pd.read_csv(
-        training_path, sep="\t", names=["user", "movie", "rating"],
-        dtype={"user": "int32", "movie": "int32", "rating": "float32"},
-    )
+    training = read_training(training_path)
     counts = training["movie"].value_counts().rename_axis("movie").reset_index(name="count")
     counts = counts.loc[counts["movie"].isin(metadata)]
-    movie_ids = pd.Index(counts.sort_values(["count", "movie"], ascending=[False, True])["movie"].head(500))
+    ranked_ids = counts.sort_values(["count", "movie"], ascending=[False, True])["movie"]
+    movie_ids = pd.Index(ranked_ids.head(500))
     rows = training.loc[training["movie"].isin(movie_ids)]
+    del training
     user_ids = pd.Index(rows["user"].unique())
     matrix = csr_matrix(
         (rows["rating"].to_numpy(),
@@ -61,6 +74,10 @@ def export(training_path, movies_path):
                 for index in indices if cosine[row, index] > 0
             ],
         })
+    remaining_ids = list(ranked_ids.iloc[500:]) + sorted(metadata.keys() - set(ranked_ids))
+    for movie_id in remaining_ids:
+        title, genres = metadata[movie_id]
+        movies.append({"id": int(movie_id), "title": title, "genres": genres})
     rating_counts = matrix.getnnz(axis=1)
     eligible = np.flatnonzero((rating_counts >= 50) & (rating_counts <= 200))
     references = np.random.default_rng(42).choice(eligible, size=min(60, len(eligible)), replace=False)
@@ -82,5 +99,7 @@ if __name__ == "__main__":
     options = arguments.parse_args()
     catalog = export(options.training, options.movies)
     options.output.parent.mkdir(parents=True, exist_ok=True)
-    options.output.write_text(json.dumps(catalog, separators=(",", ":")), encoding="utf-8")
+    partial = options.output.with_suffix(".json.part")
+    partial.write_text(json.dumps(catalog, separators=(",", ":")), encoding="utf-8")
+    partial.replace(options.output)
     print(f"Wrote {len(catalog['movies'])} movies and {len(catalog['profiles'])} reference viewers.")

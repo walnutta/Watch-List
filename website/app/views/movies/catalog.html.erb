@@ -1,8 +1,5 @@
-<%= link_to "Your screening room", root_path, class: "back-link" %>
-<div class="headline dashboard-heading">
-  <h1>Pick new movies<span>.</span></h1>
-  <p>Search by title and save ratings to tune your recommendations.</p>
-</div>
+<%= link_to "Back to watchList", root_path, class: "back-link" %>
+<h1>Pick new movies</h1>
 <%= form_with url: catalog_path, method: :get, class: "search" do |form| %>
   <%= form.label :q, "Movie title", class: "sr-only" %>
   <%= form.search_field :q, value: @query, maxlength: 80, placeholder: "Search movie titles" %>
@@ -11,14 +8,15 @@
 <% if @movies.empty? %>
   <p class="empty">No movies matched your search.</p>
 <% else %>
-  <p class="section-note"><%= pluralize(@movies.length, "movie") %><%= " · Showing the first 60" if @movies.length > 60 %></p>
+  <p class="section-note"><%= pluralize(@movie_count, "movie") %> · Page <%= @page %> of <%= @pages %></p>
   <div class="catalog-list">
-    <% @movies.first(60).each do |movie| %>
+    <% @movies.each do |movie| %>
       <% saved = @ratings[movie.id] %>
       <article class="catalog-item">
         <div><h2><%= movie.title %></h2><p><%= [movie.year, *movie.genres.first(3)].compact.join(" · ") %></p></div>
         <%= form_with url: rating_path(movie.id), method: :put, class: "rating-form" do |form| %>
           <%= form.hidden_field :q, value: @query %>
+          <%= form.hidden_field :page, value: @page %>
           <%= form.label :half_stars, "Rating for #{movie.title}", for: "rating_#{movie.id}", class: "sr-only" %>
           <%= form.select :half_stars, options_for_select((1..10).map { |half| ["#{half / 2.0} / 5", half] }, saved&.half_stars),
               { include_blank: "Your rating" }, id: "rating_#{movie.id}", required: true %>
@@ -27,4 +25,10 @@
       </article>
     <% end %>
   </div>
+  <% if @pages > 1 %>
+    <nav class="pagination" aria-label="Movie catalog pages">
+      <%= link_to "Previous", catalog_path(q: @query, page: @page - 1), class: "button quiet" if @page > 1 %>
+      <%= link_to "Next", catalog_path(q: @query, page: @page + 1), class: "button quiet" if @page < @pages %>
+    </nav>
+  <% end %>
 <% end %>
