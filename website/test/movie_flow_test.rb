@@ -16,12 +16,17 @@ class MovieFlowTest < ActionDispatch::IntegrationTest
     put rating_path(movie.id), params: { half_stars: 9 }
     assert_redirected_to catalog_path(q: "")
     get root_path
+    assert_select "button", "Sign out"
     assert_select "#rated .mini", 1
     assert_select "#rated .mini-meta span", "4.5/5"
     assert_select "[aria-labelledby=recommend-heading] .mini a", text: movie.title, count: 0
 
     delete session_path
     assert_equal 303, response.status
+    get root_path
+    assert_select "button", "Sign in with Google"
+    get catalog_path
+    assert_redirected_to root_path
     sign_in("second-account")
     delete rating_path(movie.id)
     get root_path

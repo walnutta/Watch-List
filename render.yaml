@@ -1,0 +1,29 @@
+databases:
+  - name: afterframe-db
+    region: oregon
+    plan: free
+    ipAllowList: []
+
+services:
+  - name: afterframe
+    type: web
+    runtime: ruby
+    rootDir: website
+    region: oregon
+    plan: free
+    buildCommand: bundle install
+    startCommand: bundle exec ruby bin/rails db:prepare && bundle exec puma -b "tcp://0.0.0.0:$PORT"
+    healthCheckPath: /up
+    envVars:
+      - key: RAILS_ENV
+        value: production
+      - key: BUNDLE_WITHOUT
+        value: development:test
+      - key: DATABASE_URL
+        fromDatabase:
+          name: afterframe-db
+          property: connectionString
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: MOVIELENS_CATALOG_PATH
+        value: /etc/secrets/catalog.json

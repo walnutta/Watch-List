@@ -7,6 +7,10 @@ Rails.application.configure do
   config.logger = ActiveSupport::TaggedLogging.logger($stdout)
   config.log_tags = [:request_id]
   config.public_file_server.enabled = true
-  config.hosts << URI.parse(ENV.fetch("APP_ORIGIN")).host
+  public_origin = URI.parse(config.x.app_origin.to_s)
+  unless public_origin.is_a?(URI::HTTPS) && public_origin.host
+    raise "Set APP_ORIGIN to the public HTTPS origin when RENDER_EXTERNAL_URL is unavailable."
+  end
+  config.hosts << public_origin.host
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

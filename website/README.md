@@ -4,7 +4,7 @@ Afterframe is the Rails interface for the CSE 482 MovieLens project. Its signed-
 
 ## Run locally
 
-Use Ruby 3.4 and Bundler. The app uses SQLite locally and on the single-instance AWS deployment. PostgreSQL can be configured with `DATABASE_URL`.
+Use Ruby 3.4 and Bundler. The app uses SQLite locally and PostgreSQL on Render.
 
 ```bash
 bundle install
@@ -24,6 +24,14 @@ python script/export_catalog.py ../exports/training.tsv /path/to/ml-10m.zip stor
 
 Restart Rails after generating the catalog. The trained catalog ranks 500 titles from the notebook’s training split and includes 60 anonymized reference profiles for user matches. The starter catalog provides title browsing and rating forms while you prepare the trained data. Keep MovieLens source data, reference profiles, and the generated catalog outside public version control.
 
-## Deploy to AWS
+## Deploy on Render
 
-Follow the [AWS deployment guide](../deploy/aws/README.md) to run Rails, HTTPS, and Google OAuth on one EC2 instance. GitHub stores the source.
+1. In the [Render dashboard](https://dashboard.render.com/), use **New → Blueprint** and connect `walnutta/Watch-List`. Choose **Free** for the Rails web service and PostgreSQL database. The repository's `render.yaml` configures both. After the first deploy, copy the web service's HTTPS `onrender.com` URL.
+2. In the [Google Auth Platform](https://console.cloud.google.com/auth/overview), set up the app's branding and audience. For a class demo, use **External** with testing settings and add accounts that need access as test users.
+3. Under **Clients**, create an OAuth client of type **Web application**. Add your exact Render URL plus `/auth/google_oauth2/callback` under **Authorized redirect URIs**. For example, `https://afterframe-example.onrender.com/auth/google_oauth2/callback`.
+4. On the Render web service, open **Environment**. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from that Google client, then save and redeploy. The app uses Render's generated URL automatically. Set `APP_ORIGIN` only if you are switching to a custom HTTPS origin.
+5. Open the app, click **Sign in with Google**, pick an account, and check that you land back on Afterframe. **Sign out** ends your Afterframe session. Your browser stays signed in to Google.
+
+To enable trained recommendations, upload the generated catalog in **Environment → Secret Files** with the filename `catalog.json` and redeploy. The blueprint already points Rails to that file. Keep Google credentials and the catalog out of Git.
+
+The Free web service can idle between visits, and the Free PostgreSQL database expires after 30 days. [Render free tiers](https://render.com/docs/free) · [Google OAuth clients](https://developers.google.com/identity/protocols/oauth2/web-server)
