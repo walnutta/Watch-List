@@ -43,6 +43,13 @@ section, article { min-width: 0; }
 .pick-icon { display: grid; place-items: center; width: 3.3rem; aspect-ratio: 1; border-radius: 50%; background: #fff; font-size: 2rem; }
 .poster-shelf .cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .dashboard-top .poster-shelf .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.poster-shelf .cards.rated-movies {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(7.5rem, 28vw, 10rem);
+  overflow-x: auto;
+  padding: .25rem .25rem .5rem;
+}
 .poster-shelf .mini { border: 0; padding: 0; background: transparent; }
 .poster { position: relative; display: grid; place-items: center; min-width: 0; aspect-ratio: 2 / 3; overflow: hidden; border-radius: .28rem; background: #f0f2ef; color: var(--muted); text-align: center; font-size: .83rem; }
 .poster span { padding: .35rem; }

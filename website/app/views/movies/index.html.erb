@@ -23,7 +23,7 @@
     <% if @ratings.empty? %>
       <p class="empty">Your ratings will appear here. <%= link_to "Find a movie to rate", catalog_path %>.</p>
     <% else %>
-      <div class="poster-shelf"><div class="cards compact">
+      <div class="poster-shelf"><div class="cards rated-movies" tabindex="0" role="region" aria-labelledby="rated-heading">
         <% @ratings.each do |rating| %>
           <% movie = @catalog.by_id[rating.movie_id] %>
           <article class="mini">
