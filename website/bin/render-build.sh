@@ -19,7 +19,7 @@ tar -xzf "$scratch/$package" -C "$scratch"
 uv_bin="$scratch/uv-$platform/uv"
 
 archive="$scratch/ml-10m.zip"
-python_env=(env -u VIRTUAL_ENV "$uv_bin" run --no-project --python 3.12
+python_env=(env -u VIRTUAL_ENV PATH=/usr/bin:/bin "$uv_bin" run --no-project --managed-python --python 3.12
   --with numpy==2.2.6 --with pandas==2.3.3 --with scipy==1.15.3 --with certifi)
 ca_bundle=$("${python_env[@]}" python -m certifi)
 curl --fail --location --retry 3 --connect-timeout 15 --max-time 180 \
