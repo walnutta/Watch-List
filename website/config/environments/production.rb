@@ -4,7 +4,7 @@ Rails.application.configure do
   config.consider_all_requests_local = false
   config.force_ssl = true
   config.assume_ssl = true
-  config.logger = ActiveSupport::TaggedLogging.logger($stdout)
+  config.logger = ActiveSupport::TaggedLogging.new(ActiveSupport::Logger.new($stdout))
   config.log_tags = [:request_id]
   config.public_file_server.enabled = true
   public_origin = URI.parse(config.x.app_origin.to_s)
