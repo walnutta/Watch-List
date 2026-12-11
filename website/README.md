@@ -4,6 +4,8 @@ watchList is the Rails interface for the CSE 482 MovieLens project. After signin
 
 The application database stores Google account identifiers, display names, and ratings entered in watchList. The MovieLens catalog is a server-side file. It contains 10,681 browsable and rateable titles. The recommender uses its 500 most-rated training titles and 60 anonymized reference viewers.
 
+Popular titles include verified movie posters from TMDB. For poster lookup across the catalog, set `TMDB_READ_TOKEN` to a TMDB API Read Access Token in your local environment or in **Render → Environment**. Search matches the movie title and release year. A movie with no verified poster has an empty poster frame and its title. [TMDB API and attribution](https://developer.themoviedb.org/docs/faq)
+
 ## Run locally
 
 Install Git, Ruby 3.4, and Bundler. On Windows, you can use RubyInstaller with DevKit and PowerShell, or use Ruby in WSL. The local app uses SQLite and needs no hosting account.

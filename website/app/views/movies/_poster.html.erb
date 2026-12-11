@@ -1,0 +1,10 @@
+<% featured = local_assigns.fetch(:featured, false) %>
+<% poster_url = MoviePosters.pinned_url(movie, featured:) %>
+<% poster_url ||= movie_poster_path(movie.id) if movie && MoviePosters.lookup_enabled? %>
+<div class="poster <%= local_assigns[:poster_class] %>" aria-hidden="true">
+  <span>Poster unavailable</span>
+  <% if poster_url %>
+    <%= image_tag poster_url, alt: "", loading: (featured ? "eager" : "lazy"),
+        width: 342, height: 513, decoding: "async", onerror: "this.hidden = true" %>
+  <% end %>
+</div>

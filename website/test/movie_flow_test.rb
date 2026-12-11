@@ -7,9 +7,17 @@ class MovieFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", "watchList"
     assert_select ".feature", 3
+    assert_select ".feature .poster img[src^='https://image.tmdb.org/t/p/w500/']", 3
     assert_select "button", "Sign in with Google"
     get catalog_path
     assert_redirected_to root_path
+  end
+
+  test "poster routes use verified TMDB artwork for a known title" do
+    get movie_poster_path(296)
+    assert_redirected_to "https://image.tmdb.org/t/p/w342/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg"
+    get movie_poster_path(999_999)
+    assert_response :not_found
   end
 
   test "the catalog can show and rate movies beyond the first page" do

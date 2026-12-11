@@ -2,14 +2,17 @@
   <div class="dashboard-top">
     <section aria-labelledby="pick-heading">
       <h2 id="pick-heading">Pick new movies</h2>
-      <%= link_to "Browse and rate", catalog_path, class: "button primary" %>
+      <%= link_to catalog_path, class: "pick-card" do %>
+        <span class="pick-icon" aria-hidden="true">+</span>
+        <strong>Browse and rate</strong>
+      <% end %>
     </section>
     <section aria-labelledby="recommend-heading">
       <h2 id="recommend-heading">Our recommendations</h2>
       <% picks = @recommendations.item_picks %>
       <% if picks.any? %>
         <p class="section-note"><%= picks.first.score ? "Predicted from movies you’ve rated." : "Popular unrated picks. Rate a movie to personalize this row." %></p>
-        <div class="cards compact"><%= render partial: "pick", collection: picks %></div>
+        <div class="poster-shelf"><div class="cards compact"><%= render partial: "pick", collection: picks %></div></div>
       <% else %>
         <p class="empty">You’ve rated every available movie.</p>
       <% end %>
@@ -20,10 +23,11 @@
     <% if @ratings.empty? %>
       <p class="empty">Your ratings will appear here. <%= link_to "Find a movie to rate", catalog_path %>.</p>
     <% else %>
-      <div class="cards compact">
+      <div class="poster-shelf"><div class="cards compact">
         <% @ratings.each do |rating| %>
           <% movie = @catalog.by_id[rating.movie_id] %>
           <article class="mini">
+            <%= render "poster", movie: movie %>
             <strong><%= movie&.title || rating.movie_title %></strong>
             <div class="mini-meta">
               <span><%= number_with_precision(rating.half_stars / 2.0, precision: 1) %>/5</span>
@@ -31,7 +35,7 @@
             </div>
           </article>
         <% end %>
-      </div>
+      </div></div>
     <% end %>
   </section>
   <section class="dashboard-row" aria-labelledby="similar-heading">
@@ -40,7 +44,7 @@
     <% if matches.any? %>
       <% neighbor_picks = @recommendations.user_picks %>
       <% if neighbor_picks.any? %>
-        <div class="cards compact"><%= render partial: "pick", collection: neighbor_picks %></div>
+        <div class="poster-shelf"><div class="cards compact"><%= render partial: "pick", collection: neighbor_picks %></div></div>
       <% end %>
       <h3>Similar viewers</h3>
       <ul class="viewers">
@@ -53,11 +57,12 @@
     <% end %>
   </section>
 <% else %>
-  <section aria-labelledby="featured-heading">
+  <section class="featured-section" aria-labelledby="featured-heading">
     <h2 id="featured-heading">Popular movies</h2>
     <div class="cards featured">
       <% @featured.each do |movie| %>
         <article class="feature mini">
+          <%= render "poster", movie: movie, featured: true %>
           <strong><%= movie.title %></strong>
           <span class="mini-caption"><%= [movie.year, movie.genres.first].compact.join(" · ") %></span>
         </article>

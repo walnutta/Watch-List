@@ -13,7 +13,10 @@
     <% @movies.each do |movie| %>
       <% saved = @ratings[movie.id] %>
       <article class="catalog-item">
-        <div><h2><%= movie.title %></h2><p><%= [movie.year, *movie.genres.first(3)].compact.join(" · ") %></p></div>
+        <div class="catalog-movie">
+          <%= render "poster", movie: movie, poster_class: "poster-thumbnail" %>
+          <div><h2><%= movie.title %></h2><p><%= [movie.year, *movie.genres.first(3)].compact.join(" · ") %></p></div>
+        </div>
         <%= form_with url: rating_path(movie.id), method: :put, class: "rating-form" do |form| %>
           <%= form.hidden_field :q, value: @query %>
           <%= form.hidden_field :page, value: @page %>
