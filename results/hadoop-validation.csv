@@ -1,0 +1,3 @@
+mode,focal_ids,training_ratings,verified_pairs,max_absolute_cosine_difference
+users,10,8000043,666236,5.000444502911705e-13
+items,10,8000043,103674,4.999889391399392e-13

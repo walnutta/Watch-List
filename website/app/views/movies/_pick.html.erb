@@ -1,0 +1,5 @@
+<article class="mini">
+  <div class="mini-art art art-<%= pick.movie.id % 3 %>"></div>
+  <strong><%= link_to pick.movie.title, catalog_path(q: pick.movie.title) %></strong>
+  <span class="mini-caption"><%= pick.score ? "#{number_with_precision(pick.score, precision: 1)}/5 predicted" : pick.movie.genres.first %></span>
+</article>

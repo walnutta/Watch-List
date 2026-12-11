@@ -1,0 +1,28 @@
+name: Publish static landing page
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+          working-directory: website
+      - uses: actions/configure-pages@v5
+      - run: bundle exec ruby script/export_pages.rb _site
+        working-directory: website
+        env:
+          RAILS_APP_URL: ${{ vars.RAILS_APP_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/_site
+      - id: deployment
+        uses: actions/deploy-pages@v4

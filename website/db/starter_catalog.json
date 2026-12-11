@@ -1,0 +1,12 @@
+{
+  "movies": [
+    {"id":296,"title":"Pulp Fiction (1994)","genres":["Crime","Drama"]},
+    {"id":356,"title":"Forrest Gump (1994)","genres":["Drama","Romance"]},
+    {"id":593,"title":"The Silence of the Lambs (1991)","genres":["Thriller","Crime"]},
+    {"id":480,"title":"Jurassic Park (1993)","genres":["Adventure","Sci-Fi"]},
+    {"id":318,"title":"The Shawshank Redemption (1994)","genres":["Drama"]},
+    {"id":110,"title":"Braveheart (1995)","genres":["Drama","War"]},
+    {"id":589,"title":"Terminator 2: Judgment Day (1991)","genres":["Sci-Fi","Action"]},
+    {"id":1,"title":"Toy Story (1995)","genres":["Animation","Adventure"]}
+  ]
+}
