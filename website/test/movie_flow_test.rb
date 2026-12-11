@@ -22,7 +22,7 @@ class MovieFlowTest < ActionDispatch::IntegrationTest
 
   test "the catalog can show and rate movies beyond the first page" do
     entries = (1..65).map { |id| { "id" => id, "title" => "Film #{id} (2000)", "genres" => ["Drama"] } }
-    catalog = MovieCatalog.new("movies" => entries)
+    catalog = MovieCatalog.new({ "movies" => entries })
     MovieCatalog.stub(:current, catalog) do
       sign_in("pagination-account")
       get catalog_path(page: 3)

@@ -1,5 +1,8 @@
 <%= link_to "Back to watchList", root_path, class: "back-link" %>
 <h1>Pick new movies</h1>
+<% if @catalog.sample? %>
+  <p class="section-note">Sample catalog. The full MovieLens catalog has not been loaded on this server.</p>
+<% end %>
 <%= form_with url: catalog_path, method: :get, class: "search" do |form| %>
   <%= form.label :q, "Movie title", class: "sr-only" %>
   <%= form.search_field :q, value: @query, maxlength: 80, placeholder: "Search movie titles" %>

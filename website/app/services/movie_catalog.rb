@@ -18,8 +18,11 @@ class MovieCatalog
       ].compact.uniq
       candidates = paths.filter_map { |path| read_catalog(path) if File.file?(path) }
       data = candidates.max_by { |catalog| catalog.fetch("movies").length }
-      data ||= JSON.parse(Rails.root.join("db/starter_catalog.json").read)
-      new(data)
+      if data
+        new(data)
+      else
+        new(JSON.parse(Rails.root.join("db/starter_catalog.json").read), sample: true)
+      end
     end
   end
 
@@ -39,7 +42,8 @@ class MovieCatalog
   end
   private_class_method :read_catalog
 
-  def initialize(data)
+  def initialize(data, sample: false)
+    @sample = sample
     @movies = data.fetch("movies").map do |entry|
       title = entry.fetch("title")
       year = title[/\((\d{4})\)\z/, 1]
@@ -58,6 +62,10 @@ class MovieCatalog
     @profiles = data.fetch("profiles", []).map do |profile|
       Profile.new(label: profile.fetch("label"), ratings: profile.fetch("ratings").to_h)
     end
+  end
+
+  def sample?
+    @sample
   end
 
   def similarity(first, second)

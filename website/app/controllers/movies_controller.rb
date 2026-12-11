@@ -13,9 +13,10 @@ class MoviesController < ApplicationController
   end
 
   def catalog
+    @catalog = MovieCatalog.current
     @query = params[:q].to_s.strip.first(80)
     term = @query.downcase
-    matches = MovieCatalog.current.movies.select { |movie| movie.title.downcase.include?(term) }
+    matches = @catalog.movies.select { |movie| movie.title.downcase.include?(term) }
     @movie_count = matches.length
     @pages = [(@movie_count + PAGE_SIZE - 1) / PAGE_SIZE, 1].max
     @page = (Integer(params[:page].to_s, 10, exception: false) || 1).clamp(1, @pages)
