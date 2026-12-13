@@ -10,7 +10,15 @@ class MoviesController < ApplicationController
 
     @ratings = current_user.ratings.order(updated_at: :desc, id: :desc)
     @favorite_genres = favorite_genres
-    @recommendations = Recommendations.new(@catalog, @ratings)
+    engine = @catalog.full_model ? FullRecommendations : Recommendations
+    @recommendations = engine.new(@catalog, @ratings)
+    if @catalog.full_model && params[:viewer].present?
+      @viewer = @recommendations.matches.map(&:profile).find { |profile| profile.id.to_s == params[:viewer] }
+      if @viewer
+        replay = FullRecommendations.new(@catalog, [], replay: @viewer.id)
+        @viewer_picks = replay.user_picks.reject { |pick| @ratings.any? { |r| r.movie_id == pick.movie.id } }
+      end
+    end
   end
 
   def catalog

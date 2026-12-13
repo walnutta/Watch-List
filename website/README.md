@@ -2,7 +2,7 @@
 
 watchList is the Rails interface for the CSE 482 MovieLens project. After signing in, you can browse and rate movies, see your saved ratings, and get item-based and similar-viewer recommendations.
 
-The application database stores Google account identifiers, display names, and ratings entered in watchList. The MovieLens catalog is a server-side file. It contains 10,681 browsable and rateable titles. The recommender uses its 500 most-rated training titles and 60 anonymized reference viewers.
+The application database stores Google account identifiers, display names, and ratings entered in watchList. The MovieLens catalog is a server-side file. It contains 10,681 browsable and rateable titles. The full scorer uses 8,000,043 training ratings for 10,653 movies and 69,878 viewers.
 
 Popular titles include verified movie posters from TMDB. For poster lookup across the catalog, set `TMDB_READ_TOKEN` to a TMDB API Read Access Token in your local environment or in **Render → Environment**. Search matches the movie title and release year. A movie with no verified poster has an empty poster frame and its title. [TMDB API and attribution](https://developer.themoviedb.org/docs/faq)
 
@@ -42,13 +42,19 @@ Visit `http://localhost:3000` again and click **Sign in with Google**. Enter the
 
 ## Load the MovieLens catalog
 
-For local development, download the [MovieLens 10M ZIP](https://grouplens.org/datasets/movielens/10m/). With NumPy, pandas, and SciPy available, run the exporter from this directory. Pass the ZIP twice to rebuild the notebook's 80/20 training split automatically, or pass the notebook's `training.tsv` as the first argument.
+Use Linux or WSL with a C++17 compiler, Python, NumPy and SciPy. Run from website/ with the [MovieLens 10M ZIP](https://grouplens.org/datasets/movielens/10m/). Prefer the notebook training export when available.
 
 ```bash
-python script/export_catalog.py /path/to/ml-10m.zip /path/to/ml-10m.zip storage/catalog.json
+mkdir -p storage
+g++ -std=c++17 -O3 script/recommend.cpp -o storage/recommend
+python script/export_catalog.py ../exports/training.tsv /path/to/ml-10m.zip storage/catalog.json
 ```
 
-Restart Rails after generating the catalog. Local runs without the generated file use eight sample titles. Keep the archive and generated catalog outside public version control.
+Passing the ZIP as both input arguments regenerates the same split with seed 42. Restart Rails after building. Keep storage/catalog.bin and storage/catalog.json together and out of Git. Without generated data the site uses the starter catalog or an existing legacy catalog. For Docker, mount both generated files individually under /app/storage so the compiled scorer remains available.
+
+The packaged `db/top30.npz` contains the fixed 30 nearest neighbors for every training viewer and movie. Follow the root README to regenerate the Hadoop jobs, validate, rebuild the site model, evaluate and update the metrics. The ZIP and training TSV must reproduce the same training digest.
+
+For each unseen title, the scorer uses available votes from the fixed lists and weights them by cosine similarity. A visitor outside MovieLens needs a new query row, computed from their own ratings against all training users. Replays use saved user neighborhoods. Live ranking uses favorite genres from four-star or higher ratings to break ties before total similarity and movie ID. Unsupported candidates are omitted, with popularity as the fallback for an empty item list. Offline MAE and RMSE measure rating prediction, not list ordering. The full holdout evaluation uses the training mean for unsupported pairs.
 
 ## Deploy on Render
 
@@ -60,14 +66,8 @@ Restart Rails after generating the catalog. Local runs without the generated fil
 
 The Render blueprint generates the full catalog from the MovieLens 10M archive and the notebook's reproducible training split. If Blueprint auto-sync is off, set the web service's **Build Command** to `bash bin/render-build.sh` and select **Manual Deploy → Deploy latest commit**. The build uses an isolated Python environment through uv. Rails startup only reads the finished catalog.
 
-Alternatively, keep **Build Command** set to `bundle install` and provide a compressed catalog as a Render Secret File:
+Use the build script for the full model. A catalog secret alone cannot supply the training matrix.
 
-```bash
-python script/export_catalog.py /path/to/ml-10m.zip /path/to/ml-10m.zip storage/catalog.json --render-secret storage/catalog.json.gz.b64
-```
-
-In the Render web service, go to **Environment → Secret Files → Add Secret File**, name it `catalog.json.gz.b64`, and paste the contents of the generated file. Save and redeploy. Rails finds the file under `/etc/secrets` automatically. Keep the catalog and Google credentials out of Git.
-
-For either setup, use **Start Command** `bundle exec ruby bin/rails db:prepare && bundle exec puma -b "tcp://0.0.0.0:$PORT"`. The catalog page labels the sample catalog when the full file is missing.
+Use **Start Command** `bundle exec ruby bin/rails db:prepare && bundle exec puma -b "tcp://0.0.0.0:$PORT"`. The catalog page labels the sample catalog when the full file is missing.
 
 The Free web service can idle between visits, and the Free PostgreSQL database expires after 30 days. [Render free tiers](https://render.com/docs/free) · [Google OAuth clients](https://developers.google.com/identity/protocols/oauth2/web-server)

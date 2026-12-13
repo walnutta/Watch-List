@@ -24,10 +24,10 @@
       </section>
     </div>
     <section aria-labelledby="recommend-heading">
-      <h2 id="recommend-heading">Our recommendations</h2>
+      <h2 id="recommend-heading">Item-based recommendations</h2>
       <% picks = @recommendations.item_picks %>
       <% if picks.any? %>
-        <p class="section-note"><%= picks.first.score ? "Predicted from movies you’ve rated." : "Popular unrated picks. Rate a movie to personalize this row." %></p>
+        <p class="section-note"><%= picks.first.score ? "Predicted from movies you’ve rated." : "Popular unrated picks. Rate more movies to find a neighbor match." %></p>
         <div class="poster-shelf"><div class="cards compact"><%= render partial: "pick", collection: picks %></div></div>
       <% else %>
         <p class="empty">You’ve rated every available movie.</p>
@@ -63,13 +63,38 @@
         <div class="poster-shelf"><div class="cards compact"><%= render partial: "pick", collection: neighbor_picks %></div></div>
       <% end %>
       <h3>Similar viewers</h3>
+      <% if @catalog.full_model %>
+        <p class="section-note">Select a viewer to see their recommendations.</p>
+      <% end %>
       <ul class="viewers">
         <% matches.each do |match| %>
-          <li><strong><%= match.profile.label %></strong><span><%= match.shared %> shared ratings · <%= number_to_percentage(match.similarity * 100, precision: 1) %> cosine similarity</span></li>
+          <li><strong>
+            <% if @catalog.full_model %>
+              <%= link_to match.profile.label, root_path(viewer: match.profile.id, anchor: "viewer-picks") %>
+            <% else %>
+              <%= match.profile.label %>
+            <% end %>
+          </strong><span><%= match.shared %> shared ratings · <%= number_to_percentage(match.similarity * 100, precision: 1) %> cosine similarity</span></li>
         <% end %>
       </ul>
+      <% if @viewer %>
+        <section id="viewer-picks">
+          <h3>Predictions for <%= @viewer.label %></h3>
+          <% if @viewer_picks.any? %>
+            <div class="poster-shelf"><div class="cards compact"><%= render partial: "pick", collection: @viewer_picks %></div></div>
+          <% else %>
+            <p class="empty">No new titles in this viewer's top picks.</p>
+          <% end %>
+        </section>
+      <% end %>
     <% else %>
-      <p class="empty"><%= @catalog.profiles.empty? ? "Similar viewers are unavailable until the MovieLens model is loaded." : "Rate more movies. A viewer match needs at least three titles in common." %></p>
+      <p class="empty"><%= if @catalog.full_model
+        "Rate a movie with training data to find similar viewers."
+      elsif @catalog.profiles.empty?
+        "Similar viewers are unavailable until the MovieLens model is loaded."
+      else
+        "Rate more movies. A viewer match needs at least three titles in common."
+      end %></p>
     <% end %>
   </section>
 <% else %>

@@ -85,6 +85,18 @@ class MovieFlowTest < ActionDispatch::IntegrationTest
     assert_equal 1, Rating.count
   end
 
+  test "a matched viewer opens their saved Hadoop neighborhood predictions" do
+    skip unless MovieCatalog.current.full_model
+    sign_in("viewer-replay")
+    put rating_path(2571), params: { half_stars: 9 }
+    get root_path(viewer: 21508)
+    assert_response :success
+    assert_select "#viewer-picks h3", /21508/
+    assert_select "#viewer-picks .mini", minimum: 1
+    get root_path(viewer: "unknown")
+    assert_select "#viewer-picks", count: 0
+  end
+
   private
 
   def sign_in(uid)

@@ -3,6 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 bundle install
+mkdir -p storage
+g++ -std=c++17 -O3 script/recommend.cpp -o storage/recommend
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
@@ -21,7 +23,7 @@ uv_bin="$scratch/uv-$platform/uv"
 archive="$scratch/ml-10m.zip"
 # Render exports Python settings that conflict with uv's managed interpreter.
 python_env=(env -i PATH=/usr/bin:/bin HOME="$scratch" "$uv_bin" --no-config run --no-project --managed-python --python 3.12
-  --with numpy==2.2.6 --with pandas==2.3.3 --with scipy==1.15.3 --with certifi)
+  --with numpy==2.2.6 --with scipy==1.15.3 --with certifi)
 ca_bundle=$("${python_env[@]}" python -m certifi)
 curl --fail --location --retry 3 --connect-timeout 15 --max-time 180 \
   --cacert "$ca_bundle" https://files.grouplens.org/datasets/movielens/ml-10m.zip -o "$archive"

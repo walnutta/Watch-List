@@ -6,7 +6,7 @@ class MovieCatalog
   Movie = Data.define(:id, :title, :genres, :year)
   Profile = Data.define(:label, :ratings)
 
-  attr_reader :movies, :by_id, :profiles
+  attr_reader :full_model, :movies, :by_id, :profiles
 
   def self.current
     @catalog ||= begin
@@ -17,7 +17,7 @@ class MovieCatalog
         Rails.root.join("storage/catalog.json").to_s
       ].compact.uniq
       candidates = paths.filter_map { |path| read_catalog(path) if File.file?(path) }
-      data = candidates.max_by { |catalog| catalog.fetch("movies").length }
+      data = candidates.max_by { |catalog| [catalog["hadoop_top30"] ? 2 : (catalog["full_model"] ? 1 : 0), catalog.fetch("movies").length] }
       if data
         new(data)
       else
@@ -44,6 +44,8 @@ class MovieCatalog
 
   def initialize(data, sample: false)
     @sample = sample
+    @full_model = data["hadoop_top30"] && Rails.root.join("storage/catalog.bin").file? &&
+      Rails.root.join("storage/recommend").executable?
     @movies = data.fetch("movies").map do |entry|
       title = entry.fetch("title")
       year = title[/\((\d{4})\)\z/, 1]

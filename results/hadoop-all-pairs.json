@@ -1,0 +1,16 @@
+{
+  "items": {
+    "entities": 10653,
+    "pairs": 56737878,
+    "checked_rows": 64,
+    "max_error": 0.0,
+    "positive_neighbors": 319550
+  },
+  "users": {
+    "entities": 69878,
+    "pairs": 2441432503,
+    "checked_rows": 64,
+    "max_error": 0.0,
+    "positive_neighbors": 2096340
+  }
+}
